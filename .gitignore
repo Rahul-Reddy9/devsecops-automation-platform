@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local configuration and sensitive values
+.env
+.env.*
+!.env.example
+
+# Local database and logs
+*.db
+*.log
+postgres_data/
+
+# Terraform state
+*.tfstate
+*.tfstate.*
