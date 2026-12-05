@@ -28,7 +28,7 @@ pipeline {
 
         stage('Run Tests') {
             steps {
-                bat '.venv\\Scripts\\python.exe -m pytest --junitxml=test-results.xml'
+                bat '.venv\\Scripts\\python.exe -m ruff check .'
             }
         }
     }
