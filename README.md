@@ -46,6 +46,16 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 The script downloads the official Windows release into the ignored `.tools/` directory and verifies its pinned SHA-256 before use. The scan checks tracked and non-ignored working-tree files plus Git history, redacts detected values in console output, and returns a non-zero exit code for findings or scan errors. It does not write a report file containing secrets. Jenkins Gitleaks execution is temporarily disabled because of an unresolved upstream dependency security concern in v8.30.1; activation requires a suitable security reassessment or Rahul's explicit approval. See [the security policy](docs/security-policy.md) for details and incident response.
 
+## Python SAST with Bandit
+
+Static Application Security Testing (SAST) analyzes source code for common security-sensitive coding patterns without running the application. This project uses Bandit **1.9.4**, pinned in the development dependencies, to inspect Python code in `application/` with Bandit's default checks. Run it from the repository root in the project environment:
+
+```powershell
+.\.venv\Scripts\python.exe -m bandit -c pyproject.toml -r application
+```
+
+Bandit findings include a rule, severity, confidence, and location. Review each finding in context and remediate unsafe behavior; the command fails when findings are reported. Do not suppress meaningful findings. A narrowly scoped `# nosec` is appropriate only after confirming a false positive or documented safe use and explaining the rationale inline. Bandit is a pattern-based aid, not proof that the application is secure. Jenkins enforcement is **pending approval**; this phase does not modify the Jenkins pipeline.
+
 ## Safety boundaries
 
 Do not commit secrets or credentials. Do not initialize or mutate Git history, provision cloud resources, incur cloud costs, install dependencies, start containers, or deploy unless explicitly authorized for the active phase. Never overwrite or delete existing files without permission.

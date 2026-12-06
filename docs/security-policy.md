@@ -10,6 +10,7 @@ This policy defines proposed security gates for source, dependencies, containers
 |---|---|---|
 | Automated tests | Pytest | Any test failure or missing required test result blocks promotion. |
 | Code quality | SonarQube | Failed configured quality gate blocks promotion. New-code thresholds must be configured before enforcement; do not invent a passing result when no gate is configured. |
+| Python static analysis | Bandit | Any reported finding blocks the local check; review severity and confidence, fix unsafe code, and document a narrow false-positive suppression only when justified. Jenkins enforcement is pending approval. |
 | Secret detection | Gitleaks | Any confirmed credential or private key blocks promotion, regardless of age or severity. |
 | Dependency and image vulnerabilities | Trivy | Block Critical and High exploitable findings in shipped/runtime scope. Medium and lower findings are recorded and triaged. |
 | Infrastructure configuration | Checkov | Block Critical and High policy findings for planned deployable infrastructure. Other findings are recorded and triaged. |
@@ -47,6 +48,14 @@ Treat every detected credential as compromised. Revoke or rotate it immediately 
 - Keep `.env` files ignored and use nonfunctional placeholders in `.env.example`.
 - Run `.\scripts\scan-secrets.ps1` before committing. Review new files and staged changes, and do not bypass a failing scan.
 - Jenkins Gitleaks execution is currently disabled; local scanning does not replace careful review or safe credential handling.
+
+## Python SAST with Bandit
+
+- Static Application Security Testing (SAST) inspects source code for potentially unsafe patterns without executing the application. Bandit analyzes Python syntax trees with plugins for common security issues; it complements tests and review but cannot prove the absence of vulnerabilities.
+- Bandit **1.9.4** is pinned as `bandit[toml]==1.9.4` in the development dependencies. It is configured in `pyproject.toml` and the documented scan targets only `application/`; tests, virtual environments, caches, build outputs, and Git metadata are excluded. The default Bandit checks run without a broad skip list.
+- Run locally from the repository root using `.venv\Scripts\python.exe -m bandit -c pyproject.toml -r application`. The command exits non-zero for reported findings; all findings block the local check pending review and remediation.
+- Interpret severity as impact and confidence as how strongly the pattern matches. Review the source and data flow, prefer safe APIs and validation, then rerun the scan. Do not suppress meaningful findings. If a result is demonstrably a false positive or safe use, use a narrowly scoped `# nosec` naming the rule and explain the rationale beside it; review that exception later.
+- Jenkins Bandit enforcement is **pending approval**. The current Jenkinsfile is unchanged and has no Bandit stage. A proposed stage belongs after dependency installation and before tests, but it must not be activated without Rahul's approval. The Gitleaks stage remains disabled.
 
 ## Exceptions
 
