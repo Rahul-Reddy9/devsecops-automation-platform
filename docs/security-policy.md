@@ -27,6 +27,27 @@ Severity follows the scanner's severity when available, with exploitability and 
 5. For vulnerability findings, assess reachability and exposure, but do not downgrade severity solely to make a gate pass. Record evidence for any reclassification.
 6. For deployment or scanner failure, hold promotion and restore a known-good state if needed; do not bypass an unknown result.
 
+## Secret scanning with Gitleaks
+
+- Gitleaks v8.30.1 is pinned in `scripts/scan-secrets.ps1` for local scans. It uses the default upstream rules; no custom allowlist is configured.
+- On Windows PowerShell, run `Set-ExecutionPolicy -Scope Process Bypass`, then `.\scripts\scan-secrets.ps1 -InstallOnly` and `.\scripts\scan-secrets.ps1` from the repository root. The script downloads the official Windows release into the ignored `.tools/` directory and verifies the pinned archive SHA-256 before execution.
+- Jenkins Gitleaks execution is temporarily disabled: the `Secret Scanning` stage is absent from the Jenkinsfile, so Jenkins does not download or execute Gitleaks. The local implementation remains available. Re-enable Jenkins scanning only after a suitable security reassessment or Rahul's explicit approval.
+- The scan examines tracked and non-ignored working-tree files and Git history. Git's standard ignore rules keep virtual environments, caches, local `.env` files, and generated artifacts out of the working-tree scan; tracked files are still scanned even if an ignore rule later matches them.
+- Gitleaks console output is run with full redaction. It reports finding metadata without printing secret values. No persistent Gitleaks report file is created, because scan reports can themselves contain sensitive material. Jenkins should not archive or copy unredacted scanner output.
+- A non-zero Gitleaks exit code, whether caused by a finding or scan error, causes the local script to fail. Jenkins enforcement is inactive while the stage is disabled. Do not suppress findings or add broad allowlists. Report false positives through a narrowly scoped, reviewed exception process.
+- **Upstream risk (reviewed 2026-12-06):** Gitleaks v8.30.1's `go.mod` includes the dependency versions named in upstream issue #2305, including `golang.org/x/sys` v0.30.0, `golang.org/x/text` v0.22.0, `golang.org/x/crypto` v0.35.0, `github.com/ulikunitz/xz` v0.5.12, and `github.com/nwaples/rardecode/v2` v2.1.0. The issue remains open and the official releases page lists no later release with the proposed dependency updates. The issue is a report, not a maintainer-confirmed advisory, and exploitability through this project's scan settings has not been established. Jenkins activation remains disabled until a suitable security reassessment or Rahul's explicit approval. Do not treat a successful local scan as clearance of this tool risk.
+
+### Responding to a detected secret
+
+Treat every detected credential as compromised. Revoke or rotate it immediately with the issuing service, assess logs and access for misuse, and notify the project owner through the incident channel. Remove the value from the working tree and follow the approved history-removal procedure, but do not treat deletion from Git history as a substitute for rotation: copies may already exist in clones, forks, caches, or logs. Keep incident reports free of the secret value.
+
+### Preventing future commits
+
+- Keep real credentials in approved runtime or CI secret stores. Never put them in source, configuration examples, test fixtures, command lines, or build output.
+- Keep `.env` files ignored and use nonfunctional placeholders in `.env.example`.
+- Run `.\scripts\scan-secrets.ps1` before committing. Review new files and staged changes, and do not bypass a failing scan.
+- Jenkins Gitleaks execution is currently disabled; local scanning does not replace careful review or safe credential handling.
+
 ## Exceptions
 
 An exception must be documented before a release proceeds and include: finding/reference, affected component and environment, rationale, risk assessment, compensating controls, named approver, accountable owner, and expiry date. Exceptions must be narrow and time-limited, reviewed at expiry, and removed when remediation is complete. Secret exposures and failed deployment health checks cannot be waived as routine exceptions. Any exception workflow and approver authority must be agreed before implementation.

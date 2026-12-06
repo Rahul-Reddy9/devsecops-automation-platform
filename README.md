@@ -34,6 +34,18 @@ Work proceeds one approved phase at a time. Phase 0 establishes project instruct
 
 See [the architecture](docs/architecture.md), [the roadmap](docs/project-roadmap.md), [the security policy](docs/security-policy.md), and [the planned repository structure](docs/repository-structure.md).
 
+## Secret scanning
+
+The repository uses Gitleaks **v8.30.1** with its default rules. On Windows, open PowerShell at the repository root and run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\scan-secrets.ps1 -InstallOnly
+.\scripts\scan-secrets.ps1
+```
+
+The script downloads the official Windows release into the ignored `.tools/` directory and verifies its pinned SHA-256 before use. The scan checks tracked and non-ignored working-tree files plus Git history, redacts detected values in console output, and returns a non-zero exit code for findings or scan errors. It does not write a report file containing secrets. Jenkins Gitleaks execution is temporarily disabled because of an unresolved upstream dependency security concern in v8.30.1; activation requires a suitable security reassessment or Rahul's explicit approval. See [the security policy](docs/security-policy.md) for details and incident response.
+
 ## Safety boundaries
 
 Do not commit secrets or credentials. Do not initialize or mutate Git history, provision cloud resources, incur cloud costs, install dependencies, start containers, or deploy unless explicitly authorized for the active phase. Never overwrite or delete existing files without permission.
