@@ -9,6 +9,7 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
+                bat 'if exist test-results.xml del /f /q test-results.xml'
                 checkout scm
             }
         }
@@ -26,9 +27,15 @@ pipeline {
             }
         }
 
-        stage('Run Tests') {
+        stage('Code Quality') {
             steps {
                 bat '.venv\\Scripts\\python.exe -m ruff check .'
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                bat '.venv\\Scripts\\python.exe -m pytest --junitxml=test-results.xml'
             }
         }
     }
