@@ -27,6 +27,12 @@ pipeline {
             }
         }
 
+        stage('Bandit SAST') {
+            steps {
+                bat '.venv\\Scripts\\python.exe -m bandit -c pyproject.toml -r application'
+            }
+        }
+
         stage('Code Quality') {
             steps {
                 bat '.venv\\Scripts\\python.exe -m ruff check .'
